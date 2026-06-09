@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор спреду</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --surface: #121826;
+      --surface-2: #1a2235;
+      --border: #2a3548;
+      --text: #e8edf5;
+      --text-muted: #8896ab;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.25);
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --long: #22c55e;
+      --short: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .exchange-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 540px) {
+      .exchange-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    input::placeholder {
+      color: #4a5568;
+    }
+
+    .exchange-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+
+    .badge-a {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+    }
+
+    .badge-b {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+    }
+
+    .position-hint {
+      font-size: 0.75rem;
+      margin-top: 0.35rem;
+      font-weight: 500;
+    }
+
+    .position-hint.long { color: var(--long); }
+    .position-hint.short { color: var(--short); }
+
+    .quantity-row {
+      margin-top: 0.25rem;
+    }
+
+    .results {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .result-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 540px) {
+      .result-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .result-box.highlight {
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: var(--green-bg);
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .result-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .result-value.positive { color: var(--green); }
+    .result-value.negative { color: var(--red); }
+    .result-value.neutral { color: var(--text-muted); }
+
+    .result-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.875rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: none;
+      font-weight: 600;
+      padding-top: 0.75rem;
+    }
+
+    .breakdown-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .breakdown-row span:last-child {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .convergence-section {
+      margin-top: 0.5rem;
+    }
+
+    .convergence-input {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      margin-bottom: 1rem;
+    }
+
+    .convergence-input .field-group {
+      flex: 1;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle.active .toggle-knob {
+      transform: translateX(20px);
+    }
+
+    .toggle-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .formula-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface-2);
+      border-radius: 8px;
+      line-height: 1.6;
+    }
+
+    .formula-note code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <div class="container">
+    <header>
+      <h1>Калькулятор спреду</h1>
+      <p>Розрахунок відсотка входу та PnL при зведенні цін на двох біржах</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title">Вхідні дані</div>
+
+      <div class="exchange-grid">
+        <div>
+          <div class="exchange-badge badge-a">Біржа A</div>
+          <div class="field-group">
+            <label for="priceA">Ціна входу</label>
+            <div class="input-wrap">
+              <input type="text" id="priceA" inputmode="decimal" placeholder="0.00" autocomplete="off">
+            </div>
+            <div class="position-hint" id="hintA">—</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="exchange-badge badge-b">Біржа B</div>
+          <div class="field-group">
+            <label for="priceB">Ціна входу</label>
+            <div class="input-wrap">
+              <input type="text" id="priceB" inputmode="decimal" placeholder="0.00" autocomplete="off">
+            </div>
+            <div class="position-hint" id="hintB">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group quantity-row">
+        <label for="quantity">Кількість монет</label>
+        <input type="text" id="quantity" inputmode="decimal" placeholder="0.00" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Результати</div>
+
+      <div id="resultsContent">
+        <div class="empty-state">Введіть ціни та кількість монет для розрахунку</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">PnL при частковому зведенні</div>
+
+      <div class="toggle-wrap">
+        <div class="toggle" id="customConvergenceToggle" role="switch" aria-checked="false" tabindex="0">
+          <div class="toggle-knob"></div>
+        </div>
+        <span class="toggle-label">Вказати цільову ціну зведення</span>
+      </div>
+
+      <div class="convergence-section" id="convergenceSection" style="display: none;">
+        <div class="convergence-input">
+          <div class="field-group">
+            <label for="targetPrice">Ціна після зведення</label>
+            <input type="text" id="targetPrice" inputmode="decimal" placeholder="0.00" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <div id="partialPnlContent">
+        <div class="empty-state">Увімкніть опцію вище для розрахунку часткового PnL</div>
+      </div>
+    </div>
+
+    <div class="formula-note">
+      <strong>Як рахується:</strong> ви купуєте (LONG) на біржі з нижчою ціною і продаєте (SHORT) на біржі з вищою.
+      Спред = (ціна SHORT − ціна LONG) / ціна LONG × 100%.
+      При повному зведенні цін PnL = (ціна SHORT − ціна LONG) × кількість монет.
+    </div>
+  </div>
+
+  <script>
+    const priceA = document.getElementById('priceA');
+    const priceB = document.getElementById('priceB');
+    const quantity = document.getElementById('quantity');
+    const targetPrice = document.getElementById('targetPrice');
+    const hintA = document.getElementById('hintA');
+    const hintB = document.getElementById('hintB');
+    const resultsContent = document.getElementById('resultsContent');
+    const partialPnlContent = document.getElementById('partialPnlContent');
+    const customToggle = document.getElementById('customConvergenceToggle');
+    const convergenceSection = document.getElementById('convergenceSection');
+
+    let customConvergence = false;
+
+    function parseNum(str) {
+      if (!str || typeof str !== 'string') return NaN;
+      const cleaned = str.replace(/\s/g, '').replace(',', '.');
+      const num = parseFloat(cleaned);
+      return num;
+    }
+
+    function formatNum(n, decimals = 2) {
+      if (isNaN(n) || !isFinite(n)) return '—';
+      return n.toLocaleString('uk-UA', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatPct(n) {
+      if (isNaN(n) || !isFinite(n)) return '—';
+      const sign = n >= 0 ? '+' : '';
+      return sign + n.toLocaleString('uk-UA', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      }) + '%';
+    }
+
+    function getData() {
+      const pA = parseNum(priceA.value);
+      const pB = parseNum(priceB.value);
+      const qty = parseNum(quantity.value);
+
+      if (isNaN(pA) || isNaN(pB) || pA <= 0 || pB <= 0) return null;
+      if (isNaN(qty) || qty <= 0) return null;
+
+      const longPrice = Math.min(pA, pB);
+      const shortPrice = Math.max(pA, pB);
+      const longExchange = pA <= pB ? 'A' : 'B';
+      const shortExchange = pA <= pB ? 'B' : 'A';
+
+      const spreadAbs = shortPrice - longPrice;
+      const spreadPct = (spreadAbs / longPrice) * 100;
+      const fullConvergencePnl = spreadAbs * qty;
+      const avgPrice = (longPrice + shortPrice) / 2;
+
+      return {
+        pA, pB, qty,
+        longPrice, shortPrice,
+        longExchange, shortExchange,
+        spreadAbs, spreadPct,
+        fullConvergencePnl,
+        avgPrice
+      };
+    }
+
+    function calcPnlAtPrice(data, convergePrice) {
+      const longPnl = (convergePrice - data.longPrice) * data.qty;
+      const shortPnl = (data.shortPrice - convergePrice) * data.qty;
+      return { longPnl, shortPnl, total: longPnl + shortPnl };
+    }
+
+    function updateHints(data) {
+      if (!data) {
+        hintA.textContent = '—';
+        hintB.textContent = '—';
+        hintA.className = 'position-hint';
+        hintB.className = 'position-hint';
+        return;
+      }
+
+      if (data.longExchange === 'A') {
+        hintA.textContent = '↑ LONG (купівля)';
+        hintA.className = 'position-hint long';
+        hintB.textContent = '↓ SHORT (продаж)';
+        hintB.className = 'position-hint short';
+      } else {
+        hintB.textContent = '↑ LONG (купівля)';
+        hintB.className = 'position-hint long';
+        hintA.textContent = '↓ SHORT (продаж)';
+        hintA.className = 'position-hint short';
+      }
+    }
+
+    function renderResults() {
+      const data = getData();
+      updateHints(data);
+
+      if (!data) {
+        resultsContent.innerHTML = '<div class="empty-state">Введіть ціни та кількість монет для розрахунку</div>';
+        renderPartialPnl(null);
+        return;
+      }
+
+      const pnlClass = data.fullConvergencePnl >= 0 ? 'positive' : 'negative';
+
+      resultsContent.innerHTML = `
+        <div class="results">
+          <div class="result-main">
+            <div class="result-box">
+              <div class="result-label">Спред при вході</div>
+              <div class="result-value positive">${formatPct(data.spreadPct)}</div>
+              <div class="result-sub">${formatNum(data.spreadAbs, 6)} USDT/монету</div>
+            </div>
+            <div class="result-box highlight">
+              <div class="result-label">PnL при повному зведенні</div>
+              <div class="result-value ${pnlClass}">${data.fullConvergencePnl >= 0 ? '+' : ''}${formatNum(data.fullConvergencePnl)} USDT</div>
+              <div class="result-sub">коли ціни зрівняються</div>
+            </div>
+          </div>
+
+          <div class="breakdown">
+            <div class="breakdown-row">
+              <span>LONG — Біржа ${data.longExchange}</span>
+              <span>${formatNum(data.longPrice, 6)}</span>
+            </div>
+            <div class="breakdown-row">
+              <span>SHORT — Біржа ${data.shortExchange}</span>
+              <span>${formatNum(data.shortPrice, 6)}</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Кількість</span>
+              <span>${formatNum(data.qty, 4)} монет</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Нотіонал LONG</span>
+              <span>${formatNum(data.longPrice * data.qty)} USDT</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Нотіонал SHORT</span>
+              <span>${formatNum(data.shortPrice * data.qty)} USDT</span>
+            </div>
+            <div class="breakdown-row">
+              <span>ROI від LONG нотіоналу</span>
+              <span class="${pnlClass}">${formatPct((data.fullConvergencePnl / (data.longPrice * data.qty)) * 100)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      renderPartialPnl(data);
+    }
+
+    function renderPartialPnl(data) {
+      if (!data) {
+        partialPnlContent.innerHTML = customConvergence
+          ? '<div class="empty-state">Введіть ціни та кількість монет</div>'
+          : '<div class="empty-state">Увімкніть опцію вище для розрахунку часткового PnL</div>';
+        return;
+      }
+
+      if (!customConvergence) {
+        partialPnlContent.innerHTML = `
+          <div class="breakdown">
+            <div class="breakdown-row">
+              <span>Середня ціна (50% зведення)</span>
+              <span>${formatNum(data.avgPrice, 6)}</span>
+            </div>
+            <div class="breakdown-row">
+              <span>PnL при 50% зведенні</span>
+              <span class="positive">+${formatNum(calcPnlAtPrice(data, data.avgPrice).total)} USDT</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const target = parseNum(targetPrice.value);
+      if (isNaN(target) || target <= 0) {
+        partialPnlContent.innerHTML = '<div class="empty-state">Введіть цільову ціну зведення</div>';
+        return;
+      }
+
+      const pnl = calcPnlAtPrice(data, target);
+      const remainingSpread = Math.abs(data.shortPrice - target) + Math.abs(target - data.longPrice);
+      const convergencePct = ((data.spreadAbs - remainingSpread / 2) / data.spreadAbs) * 100;
+
+      const totalClass = pnl.total >= 0 ? 'positive' : 'negative';
+
+      partialPnlContent.innerHTML = `
+        <div class="breakdown">
+          <div class="breakdown-row">
+            <span>Ціна зведення</span>
+            <span>${formatNum(target, 6)}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>PnL LONG (Біржа ${data.longExchange})</span>
+            <span class="${pnl.longPnl >= 0 ? 'positive' : 'negative'}">${pnl.longPnl >= 0 ? '+' : ''}${formatNum(pnl.longPnl)} USDT</span>
+          </div>
+          <div class="breakdown-row">
+            <span>PnL SHORT (Біржа ${data.shortExchange})</span>
+            <span class="${pnl.shortPnl >= 0 ? 'positive' : 'negative'}">${pnl.shortPnl >= 0 ? '+' : ''}${formatNum(pnl.shortPnl)} USDT</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Загальний PnL</span>
+            <span class="${totalClass}">${pnl.total >= 0 ? '+' : ''}${formatNum(pnl.total)} USDT</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Залишок до повного зведення</span>
+            <span>${formatNum(data.fullConvergencePnl - pnl.total)} USDT</span>
+          </div>
+        </div>
+      `;
+    }
+
+    customToggle.addEventListener('click', () => {
+      customConvergence = !customConvergence;
+      customToggle.classList.toggle('active', customConvergence);
+      customToggle.setAttribute('aria-checked', customConvergence);
+      convergenceSection.style.display = customConvergence ? 'block' : 'none';
+      renderPartialPnl(getData());
+    });
+
+    customToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        customToggle.click();
+      }
+    });
+
+    [priceA, priceB, quantity, targetPrice].forEach(input => {
+      input.addEventListener('input', renderResults);
+    });
+
+    renderResults();
+  </script>
+</body>
+</html>
